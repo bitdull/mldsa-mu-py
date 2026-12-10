@@ -48,3 +48,13 @@ curl -sL "https://raw.githubusercontent.com/usnistgov/ACVP-Server/master/gen-val
 ```
 
 Then extract vectors from the external/deterministic/pure test groups (tgId 1, 3, 5) and compute `expected_mu` using the formula above.
+
+## Cross-checks with `cryptography`
+
+`TestAgainstCryptography` checks the library against [pyca/cryptography](https://cryptography.io/) 51 or later, an independent ML-DSA implementation, for all three parameter sets:
+
+- A signature made with `sign_mu()` over this library's μ must verify with `verify()` against the original message and context. This passes only if the μ is exactly the one ML-DSA computes internally.
+- μ must equal the output of `cryptography`'s `MLDSAMuHasher`.
+- Public keys extracted from `cryptography`'s DER and PEM encodings must equal its raw public key bytes.
+
+`cryptography` is a test-only dependency. If it isn't installed, or was built without ML-DSA support, these tests are skipped and the NIST vectors still run.
