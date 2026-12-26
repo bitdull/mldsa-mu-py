@@ -48,9 +48,8 @@ mu = generate(public_key, b"hello world")
 Send the resulting 64 bytes to a signer that supports external μ. The library
 does not perform signing or verification.
 
-The [documentation](https://docs.bitdull.org/mldsa-mu-py/) covers the calculation,
-public-key formats (including Base64 and PEM), context, limitations,
-AWS KMS integration and the public Python API. For an AWS KMS walkthrough,
+The [documentation](https://docs.bitdull.org/mldsa-mu-py/) explains which of the three functions to use, public-key formats (including
+Base64 and PEM), context and the public Python API. For an AWS KMS walkthrough,
 see [Using ML-DSA External μ with AWS KMS](https://nsmith.net/aws-kms-mldsa-external-mu).
 
 ## Development
