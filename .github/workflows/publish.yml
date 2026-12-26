@@ -3,7 +3,7 @@ name: Test and publish
 on:
   push:
     branches: ["**"]
-    tags: ["v*.*.*"]
+    tags: ["[0-9]*.[0-9]*.[0-9]*"]
   pull_request:
     branches: ["main"]
 
@@ -50,7 +50,7 @@ jobs:
         if: github.ref_type == 'tag'
         run: |
           FILE_VERSION="$(python -c 'from runpy import run_path; print(run_path("src/mldsa_mu/__about__.py")["__version__"])')"
-          if [ "$GITHUB_REF_NAME" != "v$FILE_VERSION" ]; then
+          if [ "$GITHUB_REF_NAME" != "$FILE_VERSION" ]; then
             echo "Tag $GITHUB_REF_NAME does not match package version $FILE_VERSION"
             exit 1
           fi

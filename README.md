@@ -1,6 +1,6 @@
 # mldsa-mu
 
-![Tests](https://github.com/bitdull/mldsa-mu-py/actions/workflows/main.yml/badge.svg?branch=main)
+![Tests](https://github.com/bitdull/mldsa-mu-py/actions/workflows/publish.yml/badge.svg?branch=main)
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/mldsa-mu?period=total&units=INTERNATIONAL_SYSTEM&left_color=GRAY&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/mldsa-mu)
 
 A tiny, **zero-dependency** Python library for computing **external μ (mu)** values as specified by **ML-DSA (FIPS 204)**.
