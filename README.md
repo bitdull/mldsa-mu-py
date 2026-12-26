@@ -1,142 +1,119 @@
-# mldsa-mu
-
-![Tests](https://github.com/bitdull/mldsa-mu-py/actions/workflows/publish.yml/badge.svg?branch=main)
+[![Tests](https://github.com/bitdull/mldsa-mu-py/actions/workflows/publish.yml/badge.svg?branch=main)](https://github.com/bitdull/mldsa-mu-py/actions/workflows/publish.yml)
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/mldsa-mu?period=total&units=INTERNATIONAL_SYSTEM&left_color=GRAY&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/mldsa-mu)
 
-A tiny, **zero-dependency** Python library for computing **external μ (mu)** values as specified by **ML-DSA (FIPS 204)**.
+# mldsa-mu
 
-With external μ, the client hashes the message and sends only a 64-byte μ to the signer, such as a KMS or HSM. The client never needs the private key or a full ML-DSA implementation. It only needs SHAKE256, which Python's standard library already has. That's all this library uses.
+A tiny, **zero-dependency** Python library for computing **external μ (mu)**
+as specified by ML-DSA ([FIPS 204](https://doi.org/10.6028/NIST.FIPS.204)).
 
-If you're using this library with **AWS KMS**, see [Using ML-DSA External μ with AWS KMS](https://nsmith.net/aws-kms-mldsa-external-mu) for a worked example.
+**[Documentation](https://docs.bitdull.org/mldsa-mu-py/)** ·
+[PyPI](https://pypi.org/project/mldsa-mu/)
 
----
+With external μ, the client hashes the message and sends only a 64-byte μ
+to a compatible signer, such as a KMS or HSM. The client needs neither
+the private key nor a full ML-DSA implementation.
 
-## Why mldsa-mu?
+## Design
 
-- **No dependencies.** μ is computed with `hashlib`, and public keys are parsed without an ASN.1 library. `pip install mldsa-mu` adds this package and nothing else. That keeps deployment packages small, such as Lambda functions and container images, and leaves no third-party code to audit or patch.
-- **Pure Python, runs anywhere.** There are no compiled extensions or platform-specific wheels, and it doesn't depend on which OpenSSL your environment was built with. It works on CPython 3.10+ and PyPy.
-- **Small enough to read.** The whole implementation is a single file of about 90 lines, including the comments that explain each security decision. You can review all of it before you trust it with your signing pipeline.
-- **Strict about keys.** `public_key_from_pkix` accepts only ML-DSA-44, ML-DSA-65 and ML-DSA-87 public keys in their canonical DER encoding, and `generate` accepts only raw public keys of those sizes. An RSA key, an encoded key passed where the raw key belongs, or a malformed encoding raises `ValueError`, instead of silently giving a μ that never verifies.
-- **Tested against independent implementations.** μ is checked against vectors from NIST's ACVP test suite, and against [`cryptography`](https://cryptography.io/): a signature made over this library's μ must verify against the original message and context.
+- **No runtime dependencies:** μ is computed using the standard library's
+  SHAKE256; public-key parsing needs no ASN.1 library.
+- **Pure Python:** supports Python 3.10 or later, including PyPy, without
+  platform-specific wheels or compiled extensions.
+- **Small enough to read:** the implementation is deliberately narrow and
+  easy to review.
+- **Strict key formats:** supports ML-DSA-44, ML-DSA-65 and ML-DSA-87, checks
+  raw key lengths and extracts keys from canonical DER SPKI.
+- **Independent checks:** tests use NIST ACVP vectors and, where available,
+  interoperability checks against `cryptography`. The test dependencies
+  are not required at runtime.
 
-### When to use `cryptography` instead
-
-[`cryptography`](https://cryptography.io/) 51.0 and later can also compute μ, with `MLDSAMuHasher`. If your project already depends on a recent `cryptography`, that's a good choice and you don't need this library. Use `mldsa-mu` when computing μ is all you need, and a compiled cryptography toolkit would be a large dependency to add for one hash.
-
----
-
-## What is μ?
-
-In ML-DSA, the value **μ** is defined as:
-
-```
-μ = SHAKE256(tr || M', 64)
-```
-
-where:
-
-- `tr = SHAKE256(public_key, 64)`
-- `M' = 0x00 || len(context) || context || message`
-
-This library implements exactly that construction, for "pure" ML-DSA (not the pre-hash variant, HashML-DSA). An optional context of up to 255 bytes is supported for domain separation.
-
----
-
-## Installation
-
-```bash
-pip install mldsa-mu
-```
-
----
+If your application already depends on `cryptography` 51.0 or later, it
+also provides `MLDSAMuHasher`. Use mldsa-mu when computing μ is all you need
+and avoiding additional dependencies matters.
 
 ## Usage
 
-### Example: generate μ from a raw public key
-```python
-from mldsa_mu import generate
-
-# The raw public key: 1312 (ML-DSA-44), 1952 (ML-DSA-65) or 2592 (ML-DSA-87) bytes.
-# To get it from a DER or Base64 key file, see the examples below.
-public_key = bytes.fromhex("...")
-message = b"hello world"
-
-mu = generate(public_key, message)
-print(mu)
+```shell
+pip install mldsa-mu
 ```
 
-### Example: generate μ with a domain-separation context
 ```python
-from mldsa_mu import generate
-
-public_key = bytes.fromhex("...")  # raw ML-DSA public key
-message = b"important message"
-context = b"my-protocol-v1"
-
-mu = generate(public_key, message, context=context)
-print(mu)
-```
-
-### Example: extract raw public key from DER-encoded PKIX (SPKI) and generate μ
-```python
+from pathlib import Path
 from mldsa_mu import generate, public_key_from_pkix
 
-with open("public_key.spki.der", "rb") as f:
-    spki_der = f.read()
-
-public_key = public_key_from_pkix(spki_der)
-
+public_key = public_key_from_pkix(Path("public-key.der").read_bytes())
 mu = generate(public_key, b"hello world")
-print(mu)
 ```
 
-### Example: extract raw public key from base64-encoded PKIX (SPKI)
-```python
-from mldsa_mu import generate, public_key_from_pkix_b64
+Send the resulting 64 bytes to a signer that supports external μ. The library
+does not perform signing or verification.
 
-spki_b64 = (
-    "MIIFMjALBglghkgBZQMEAxEDggUhA..."  # ML-DSA-44 SPKI
-)
-
-public_key = public_key_from_pkix_b64(spki_b64)
-
-mu = generate(public_key, b"hello world")
-print(mu)
-```
-
-Only standard, unwrapped Base64 is accepted: a single line using the `A–Z a–z 0–9 + /` alphabet with `=` padding. Line breaks, surrounding whitespace, PEM headers and URL-safe Base64 raise `ValueError`. To read a PEM file, remove the header and footer lines and join the rest:
-
-```python
-with open("public_key.pem") as f:
-    spki_b64 = "".join(
-        line.strip() for line in f if line.strip() and not line.startswith("-----")
-    )
-```
-
-### Input types and limits
-
-- `public_key_from_pkix` accepts `bytes`. Wrap a `bytearray` or `memoryview` in `bytes()` first.
-- `public_key_from_pkix_b64` accepts `str` or `bytes`.
-- `generate` takes the raw public key, a `message` of any bytes-like type, and a `context` of type `bytes`, at most 255 bytes long.
-
-Both parsers check the input length before doing any other work. A valid ML-DSA key file is exactly 1334, 1974 or 2614 bytes (1780, 2632 or 3488 Base64 characters), and anything else is rejected immediately, so parsing never allocates more than a few kilobytes, however large the input. `generate` hashes the message in place, without copying it.
-
----
+The [documentation](https://docs.bitdull.org/mldsa-mu-py/) covers the calculation,
+public-key formats (including Base64 and PEM), context, limitations,
+AWS KMS integration and the public Python API. For an AWS KMS walkthrough,
+see [Using ML-DSA External μ with AWS KMS](https://nsmith.net/aws-kms-mldsa-external-mu).
 
 ## Development
 
-Create (and remove if needed) the Hatch dev environment.
-```bash
-hatch env remove dev
-hatch env create dev
+Use [Hatch](https://hatch.pypa.io/) to manage the development environment.
+
+```shell
+pip install hatch
+hatch run dev:pytest
+hatch run dev:fmt
+hatch run dev:typing
 ```
 
-Run tests: `hatch run dev:pytest`
+Build distributions using UV:
 
-Format and lint code: `hatch run dev:fmt`
+```shell
+uv build --no-sources
+```
 
-Run code type checking: `hatch run dev:typing`
+The publishing workflow builds the distributions once, runs lint and type
+checks, and tests the built wheel on all supported Python versions. Push a
+tag matching the version in `src/mldsa_mu/__about__.py` without a `v`
+prefix to publish via PyPI Trusted Publishing in the `pypi` environment.
 
-## License
+## Documentation development
 
-`mldsa-mu` is distributed under the terms of the [MIT](https://spdx.org/licenses/MIT.html) license.
+The documentation is maintained in Markdown in `docs/`. Sphinx, MyST and
+Furo generate the website, and the API reference comes from the public
+functions and their docstrings. The documentation environment uses Python
+3.13 without raising the library's Python 3.10 minimum.
+
+Build the HTML:
+
+```shell
+hatch run docs:sphinx-build -a -W -b html -d docs/_build/doctrees/html docs docs/_build/html
+```
+
+Open `docs/_build/html/index.html`, or use the live-reloading server:
+
+```shell
+hatch run docs:sphinx-autobuild -a docs docs/_build/html
+```
+
+After renaming or removing pages, clean the generated output:
+
+```shell
+hatch run docs:sphinx-build -M clean docs docs/_build
+```
+
+Test the executable examples:
+
+```shell
+hatch run docs:sphinx-build -W -b doctest -d docs/_build/doctrees/doctest docs docs/_build/doctest
+```
+
+The Documentation workflow builds and tests the site on the docs branch and
+pull requests to main, and deploys to GitHub Pages on main. Configure Pages
+to use GitHub Actions; the Bitdull organisation site provides the custom
+domain, so no project-specific domain is needed.
+
+No generated HTML should be committed. Keep the documentation in sync with
+the public API and supported behaviour.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
