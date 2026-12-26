@@ -29,7 +29,7 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Documentation = "https://github.com/bitdull/mldsa-mu-py#readme"
+Documentation = "https://docs.bitdull.org/mldsa-mu-py/"
 Issues = "https://github.com/bitdull/mldsa-mu-py/issues"
 Source = "https://github.com/bitdull/mldsa-mu-py"
 
@@ -47,6 +47,15 @@ dependencies = [
     # Test-only: an independent ML-DSA implementation to check μ and key parsing against.
     "cryptography>=51",
 ]
+[tool.hatch.envs.docs]
+python = "3.13"
+dependencies = [
+    "sphinx>=9.1,<10",
+    "myst-parser>=4,<6",
+    "furo>=2025.7.19",
+    "sphinx-autobuild",
+]
+
 [tool.hatch.build.targets.sdist]
 exclude = [
   "/dist",

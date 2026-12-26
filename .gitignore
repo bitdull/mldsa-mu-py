@@ -2,3 +2,6 @@
 /tests/my_*
 __pycache__
 /dist
+
+# Generated documentation
+/docs/_build/
